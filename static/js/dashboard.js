@@ -261,15 +261,15 @@ async function fetchCatalog() {
                 const tr = document.createElement('tr');
                 tr.className = "table-row-hover hover:bg-[#f4efe4]/60 transition border-b border-[#e7e4dc]";
                 tr.innerHTML = `
-                    <td class="py-3 px-3 font-mono font-bold text-neutral-500">#${q.query_id}</td>
-                    <td class="py-3 px-3 font-bold text-[#141414]">
-                        ${q.query_name}
+                    <td class="py-3 px-3 font-mono font-bold text-neutral-500 whitespace-nowrap">#${q.query_id}</td>
+                    <td class="py-3 px-3 font-bold text-[#141414] max-w-[200px]">
+                        <div class="truncate" title="${q.query_name}">${q.query_name}</div>
                         <div class="text-[10px] text-neutral-600 bg-[#ece8df] px-2 py-0.5 rounded-full font-mono mt-0.5 font-bold inline-block border border-[#d6d0c2]">${meta.category}</div>
                     </td>
-                    <td class="py-3 px-3 font-mono text-neutral-700 max-w-xs truncate">${q.query_sql}</td>
-                    <td class="py-3 px-3 text-neutral-600 font-sans text-xs">${q.description}</td>
-                    <td class="py-3 px-3 text-right">
-                        <button onclick="selectAndBenchmark(${q.query_id})" class="btn-lift px-3.5 py-1 text-xs font-bold rounded-full bg-[#141414] hover:bg-neutral-800 text-white transition shadow-xs">
+                    <td class="py-3 px-3 font-mono text-neutral-700 max-w-[260px] truncate" title="${q.query_sql}">${q.query_sql}</td>
+                    <td class="py-3 px-3 text-neutral-600 font-sans text-xs max-w-[240px]">${q.description}</td>
+                    <td class="py-3 px-3 text-right whitespace-nowrap">
+                        <button onclick="selectAndBenchmark(${q.query_id})" class="btn-lift px-3.5 py-1 text-xs font-bold rounded-full bg-[#141414] hover:bg-neutral-800 text-white transition shadow-xs whitespace-nowrap">
                             Select
                         </button>
                     </td>
@@ -1160,9 +1160,22 @@ async function exportAuditReport() {
         `;
 
         const printWin = window.open('', '_blank', 'width=900,height=750');
-        printWin.document.open();
-        printWin.document.write(reportHtml);
-        printWin.document.close();
+        if (printWin) {
+            printWin.document.open();
+            printWin.document.write(reportHtml);
+            printWin.document.close();
+        } else {
+            // Fallback when popup windows are blocked: trigger downloadable HTML audit report
+            const blob = new Blob([reportHtml], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `QueryMetrics_Audit_Report.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
     } catch (err) {
         alert('Export error: ' + err.message);
     }
